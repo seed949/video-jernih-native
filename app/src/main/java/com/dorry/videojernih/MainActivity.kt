@@ -30,7 +30,7 @@ import androidx.core.content.ContextCompat
  * Inti perbaikan dibanding versi web: WebView di sini PUNYA handler
  * unduhan yang benar, dan semua tombol simpan di halaman dialihkan ke
  * [SaveBridge] — jadi "Simpan hasil ke HP" benar-benar menulis file
- * MP4 ke folder Download lewat MediaStore, bukan membuka pemutar video.
+ * MP4 ke folder Movies/Video Jernih lewat MediaStore, bukan membuka pemutar video.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -257,9 +257,9 @@ class MainActivity : AppCompatActivity() {
   window.__vjOnSaved = function(ok, info){
     var el = document.getElementById('status');
     if (ok) {
-      if (el) el.textContent = 'Tersimpan di folder Download: ' + info + ' — cek aplikasi Files atau Galeri.';
+      if (el) el.textContent = 'Tersimpan di Galeri (Movies/Video Jernih): ' + info + ' — cek aplikasi Files atau Galeri.';
       var sm = document.getElementById('saveMethod');
-      if (sm) sm.textContent = 'Tersimpan di folder Download: ' + info;
+      if (sm) sm.textContent = 'Tersimpan di Galeri (Movies/Video Jernih): ' + info;
     } else {
       if (el) el.textContent = 'Gagal menyimpan: ' + info;
     }
@@ -276,7 +276,7 @@ class MainActivity : AppCompatActivity() {
     if (el) el.addEventListener('click', routeSave, true);
   });
   var sm = document.getElementById('saveMethod');
-  if (sm) sm.textContent = 'Aplikasi Video Jernih: tombol simpan menyimpan file langsung ke folder Download di HP ini.';
+  if (sm) sm.textContent = 'Aplikasi Video Jernih: tombol simpan menyimpan file langsung ke folder Movies/Video Jernih di HP ini (muncul di Galeri).';
 })();"""
     }
 }
