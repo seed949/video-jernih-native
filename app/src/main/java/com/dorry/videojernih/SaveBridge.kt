@@ -23,7 +23,8 @@ import java.io.FileOutputStream
  * halaman tidak lagi mengandalkan browser untuk menyimpan: JavaScript
  * yang diinjeksikan MainActivity membaca blob hasil, mengirim isinya
  * ke sini dalam potongan base64, dan bridge ini menulis file-nya
- * langsung ke MediaStore (folder Download) — jadi file BENAR-BENAR
+ * langsung ke MediaStore (video ke folder Movies/Video Jernih,
+ * foto ke Pictures/Video Jernih) — jadi file BENAR-BENAR
  * tersimpan di HP dan muncul di Galeri/Files.
  */
 class SaveBridge(
@@ -78,12 +79,22 @@ class SaveBridge(
                     isImage -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
                     else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI
                 }
+                // Android menolak video/foto di MediaStore dengan primary
+                // directory Download (untuk video hanya diizinkan DCIM,
+                // Movies, Pictures — error yang dialami Seed di HP-nya).
+                // Karena itu video disimpan ke Movies/Video Jernih dan
+                // foto ke Pictures/Video Jernih; keduanya tetap muncul
+                // di Galeri/Files. Hanya file non-media yang memakai
+                // koleksi Downloads (di sana Download memang diizinkan).
+                val relativePath: String = when {
+                    isVideo -> Environment.DIRECTORY_MOVIES + "/Video Jernih"
+                    isImage -> Environment.DIRECTORY_PICTURES + "/Video Jernih"
+                    else -> Environment.DIRECTORY_DOWNLOADS
+                }
                 val values = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, safeName)
                     put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                    // File masuk ke folder Download, tapi tetap terindeks
-                    // di tabel media (Video/Images) sehingga muncul di Galeri.
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
                 val resolver = context.contentResolver
@@ -101,7 +112,7 @@ class SaveBridge(
                 values.put(MediaStore.MediaColumns.IS_PENDING, 0)
                 resolver.update(uri, values, null, null)
                 src.delete()
-                reportSaved(safeName)
+                reportSaved(safeName, relativePath)
             } catch (e: Exception) {
                 try { tmpFile.delete() } catch (_: Exception) { }
                 reportError(e.message ?: "penyimpanan gagal")
@@ -114,11 +125,11 @@ class SaveBridge(
         reportError(message)
     }
 
-    private fun reportSaved(displayName: String) {
+    private fun reportSaved(displayName: String, folderLabel: String) {
         mainHandler.post {
             Toast.makeText(
                 context,
-                "Tersimpan di Download: $displayName",
+                "Tersimpan di $folderLabel: $displayName",
                 Toast.LENGTH_LONG,
             ).show()
             val js = "window.__vjOnSaved && window.__vjOnSaved(true, " +
