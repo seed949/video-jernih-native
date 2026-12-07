@@ -1,13 +1,14 @@
-# Build APK debug (Video Jernih native).
+# Build APK release (Video Jernih native) — signed dengan release keystore dari GitHub Secrets.
 # Pola dari seed949/dorry-editor-native .github/workflows/build-apk.yml:
 # ubuntu-24.04, JDK 17 Temurin, sdkmanager install platform + build-tools,
-# ./gradlew assembleDebug, apksigner verify. Tanpa NDK, tanpa keystore
-# (build debug auto-signed, bisa di-install).
+# ./gradlew assembleRelease, apksigner verify. Keystore release diambil
+# dari GitHub Secrets (ANDROID_KEYSTORE_BASE64 + password/alias) — SATU
+# keystore permanen untuk semua rilis, jadi update bisa menimpa.
 # Bedanya dengan Dorry Editor: aplikasi ini MEMANG memakai WebView
 # (halaman pemroses video dibundel sebagai aset lokal), jadi verifikasi
 # dex memeriksa keberadaan DownloadListener + SaveBridge, bukan
 # ketiadaan WebView. Tanpa permission INTERNET (semua lokal/offline).
-# Setelah hijau, APK dirilis sebagai GitHub Release v1.0.0-native supaya
+# Setelah hijau, APK dirilis sebagai GitHub Release v1.0.2-native supaya
 # ada link download publik yang stabil.
 name: Build APK (Video Jernih native)
 
@@ -29,7 +30,7 @@ defaults:
 
 jobs:
   build:
-    name: Build debug APK
+    name: Build release APK
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -51,23 +52,51 @@ jobs:
           "$SDK" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
 
-      - name: Build debug APK
+      - name: Build release APK (signed)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$GITHUB_WORKSPACE/release.keystore"
           chmod +x gradlew
-          ./gradlew assembleDebug --console=plain --stacktrace > /tmp/build.log 2>&1 || { echo "BUILD FAILED"; tail -n 120 /tmp/build.log; exit 1; }
+          KEYSTORE_PATH="$GITHUB_WORKSPACE/release.keystore" \
+          KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD" \
+          KEY_ALIAS="$ANDROID_KEY_ALIAS" \
+          KEY_PASSWORD="$ANDROID_KEY_PASSWORD" \
+          ./gradlew assembleRelease --console=plain --stacktrace > /tmp/build.log 2>&1 || { echo "BUILD FAILED"; tail -n 120 /tmp/build.log; exit 1; }
           echo "Gradle build OK"
+          rm -f "$GITHUB_WORKSPACE/release.keystore"
 
       - name: Simpan log build saat gagal
         if: failure()
         run: |
           { echo "## Build gagal (run ${{ github.run_id }}, commit ${GITHUB_SHA})"; echo '```'; tail -c 8000 /tmp/build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify APK (signature + DownloadListener + no INTERNET)
+      - name: Verify APK (release signature + DownloadListener + no INTERNET)
         run: |
           BT="$ANDROID_HOME/build-tools/36.0.0"
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          "$BT/apksigner" verify --verbose "$APK"
+          APK="app/build/outputs/apk/release/app-release.apk"
+          "$BT/apksigner" verify --verbose --print-certs "$APK"
+          # WAJIB release-signed: tolak kalau sertifikatnya masih debug.
+          CERTS="$("$BT/apksigner" verify --print-certs "$APK")"
+          echo "$CERTS"
+          if echo "$CERTS" | grep -q "Android Debug"; then
+            echo "GAGAL: APK masih ditandatangani debug keystore"
+            exit 1
+          fi
+          if ! echo "$CERTS" | grep -q "CN=Seed9496"; then
+            echo "GAGAL: subject sertifikat bukan CN=Seed9496"
+            exit 1
+          fi
+          echo "OK: release-signed (CN=Seed9496)"
           "$BT/aapt2" dump badging "$APK" | grep -E "package:|sdkVersion|targetSdkVersion"
+          # Versi wajib 1.0.2 / versionCode 3.
+          BADGING="$("$BT/aapt2" dump badging "$APK")"
+          echo "$BADGING" | grep -q "versionCode='3'" || { echo "GAGAL: versionCode bukan 3"; exit 1; }
+          echo "$BADGING" | grep -q "versionName='1.0.2'" || { echo "GAGAL: versionName bukan 1.0.2"; exit 1; }
+          echo "OK: package com.dorry.videojernih versionCode 3 / versionName 1.0.2"
           # Inti perbaikan: DownloadListener + bridge simpan HARUS ada di dex.
           if ! unzip -p "$APK" 'classes*.dex' | grep -a -q "webkit/DownloadListener"; then
             echo "GAGAL: DownloadListener tidak ditemukan di dex"
@@ -89,18 +118,18 @@ jobs:
       - name: Upload the APK
         uses: actions/upload-artifact@v4
         with:
-          name: video-jernih-native-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: video-jernih-native-release
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release v1.0.0-native
+      - name: Publish GitHub Release v1.0.2-native
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          gh release delete "v1.0.0-native" -y || true
-          gh release create "v1.0.0-native" \
-            --title "Video Jernih v1.0.0 native" \
-            --notes "Video Jernih — aplikasi Android NATIVE (Kotlin + WebView). Jernihkan video 360p yang burem ke 720p/1080p (preset Natural/Jernih/Maksimal, slider sebelum/sesudah, audio tetap ada), proses lokal di HP tanpa internet. Tombol Simpan hasil menulis file MP4 langsung ke folder Download lewat MediaStore (muncul di Galeri/Files) — tidak lagi membuka pemutar video. Install menimpa versi lama (tidak ada versi lama — instalasi pertama)." \
+          APK="app/build/outputs/apk/release/app-release.apk"
+          gh release delete "v1.0.2-native" -y || true
+          gh release create "v1.0.2-native" \
+            --title "Video Jernih v1.0.2 native" \
+            --notes "Video Jernih v1.0.2 — aplikasi Android NATIVE (Kotlin + WebView). Sama seperti v1.0.1 (simpan video ke Movies/Video Jernih, foto ke Pictures/Video Jernih), TANPA perubahan fitur. Yang berubah: APK ini ditandatangani release keystore permanen (CN=Seed), bukan debug — update berikutnya bisa install menimpa tanpa uninstall. PENTING: APK ini TIDAK BISA menimpa instalasi debug v1.0.0/v1.0.1 — uninstall dulu SATU KALI, lalu install APK ini. Setelah itu update berikutnya menimpa biasa." \
             "$APK"
