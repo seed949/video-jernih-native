@@ -1,0 +1,5 @@
+# Jangan pernah commit keystore / kredensial signing.
+release.keystore
+*.keystore
+*.jks
+local.properties
