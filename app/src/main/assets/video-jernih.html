@@ -1,0 +1,1110 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<link rel="icon" href="data:,">
+<title>Video Jernih</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef3f2; --surface:#ffffff; --surface2:#e3ecea; --ink:#12211f; --muted:#52665f;
+    --line:#cfddda; --teal:#0b7c7a; --teal-strong:#075e5c; --teal-soft:#d9efec;
+    --amber:#e8930c; --danger:#c0392b; --stage:#0c1514;
+    --shadow:0 10px 30px rgba(10,50,48,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b1211; --surface:#15201e; --surface2:#1c2a27; --ink:#e8f2f0; --muted:#9db4ae;
+      --line:#2a3b37; --teal:#2bb3ae; --teal-strong:#5fd0ca; --teal-soft:#123331;
+      --amber:#f5a623; --danger:#ff7a6b; --stage:#050908;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.5}
+  button,input,select{font:inherit}
+  button{min-height:44px;cursor:pointer}
+  .wrap{max-width:1060px;margin:0 auto;padding:20px 16px 56px}
+
+  .intro{max-width:640px}
+  .intro h1{font-size:clamp(26px,5.4vw,40px);line-height:1.15;margin:4px 0 8px;font-weight:800;letter-spacing:-.01em}
+  .intro h1 .hl{color:var(--teal)}
+  .intro p{margin:0;color:var(--muted);font-size:15.5px}
+  .steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 22px;padding:0;list-style:none}
+  .steps li{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);
+    border-radius:999px;padding:6px 14px 6px 7px;font-size:13.5px;font-weight:600}
+  .steps b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;
+    background:var(--teal);color:#fff;font-size:13px}
+
+  .layout{display:grid;gap:18px}
+  @media (min-width:880px){ .layout{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);align-items:start} }
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+  .card-pad{padding:18px}
+  .card h2{font-size:17px;margin:0 0 4px;font-weight:800}
+  .card .sub{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+
+  /* ---------- stage / before-after ---------- */
+  .stage-card{overflow:hidden}
+  .stage{position:relative;background:var(--stage);aspect-ratio:16/9;max-height:72vh;margin:0 auto;width:100%;
+    touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:hidden}
+  .stage.portrait{max-width:min(100%,calc(72vh * var(--ar,0.5625)))}
+  .stage canvas,.stage .before-layer{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .before-layer{clip-path:inset(0 calc(100% - var(--split,50%)) 0 0);z-index:2;pointer-events:none}
+  .before-layer video,.before-layer img{width:100%;height:100%;object-fit:fill;display:block;pointer-events:none}
+  .tag{position:absolute;top:10px;z-index:4;background:rgba(5,15,14,.72);color:#fff;
+    font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;pointer-events:none;letter-spacing:.02em}
+  .tag.before{left:10px}
+  .tag.after{right:10px;background:var(--teal)}
+  .divider{position:absolute;top:0;bottom:0;left:var(--split,50%);width:3px;margin-left:-1.5px;
+    background:#fff;z-index:5;box-shadow:0 0 0 1px rgba(0,0,0,.25);pointer-events:none}
+  .divider .grip{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:42px;height:42px;border-radius:50%;background:#fff;color:#123;
+    display:grid;place-items:center;font-size:17px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  .split-range{position:absolute;inset:0;width:100%;height:100%;z-index:6;margin:0;cursor:ew-resize;
+    -webkit-appearance:none;appearance:none;background:transparent}
+  .split-range::-webkit-slider-runnable-track{background:transparent}
+  .split-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:44px;height:100%;
+    background:transparent;border:0}
+  .split-range::-moz-range-track{background:transparent}
+  .split-range::-moz-range-thumb{width:44px;height:100%;background:transparent;border:0;border-radius:0}
+  .play-overlay{position:absolute;inset:0;z-index:7;display:grid;place-items:center;background:transparent;border:0;width:100%}
+  .play-overlay span{width:68px;height:68px;border-radius:50%;background:rgba(11,124,122,.92);color:#fff;
+    display:grid;place-items:center;font-size:26px;padding-left:4px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .play-overlay[hidden]{display:none}
+
+  .transport{display:flex;align-items:center;gap:10px;padding:12px 14px;flex-wrap:wrap}
+  .icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);
+    background:var(--surface2);color:var(--ink);font-size:17px;display:grid;place-items:center;flex:none}
+  .transport input[type=range]{flex:1;min-width:110px;height:36px;accent-color:var(--teal)}
+  .time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px}
+  .meta .chip{background:var(--teal-soft);color:var(--teal-strong);border-radius:999px;
+    padding:4px 12px;font-size:13px;font-weight:700}
+  .meta .chip.plain{background:var(--surface2);color:var(--muted);font-weight:600}
+
+  /* ---------- upload ---------- */
+  .drop{border:2px dashed var(--line);border-radius:16px;padding:26px 18px;text-align:center;
+    background:var(--surface);transition:border-color .15s,background .15s}
+  .drop.over{border-color:var(--teal);background:var(--teal-soft)}
+  .drop .big{font-size:34px;line-height:1;margin-bottom:8px}
+  .drop p{margin:4px 0;color:var(--muted);font-size:14px}
+  .drop p strong{color:var(--ink);font-size:16px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:13px;
+    padding:12px 22px;font-weight:800;font-size:15px;text-decoration:none;min-height:48px}
+  .btn-primary{background:var(--teal);color:#fff;width:100%}
+  .btn-primary:active{background:var(--teal-strong)}
+  .btn-primary:disabled{opacity:.45;cursor:not-allowed}
+  .btn-ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+  .btn-amber{background:var(--amber);color:#241600;width:100%}
+  .drop .btn{margin-top:12px;width:auto;padding:12px 26px}
+
+  /* ---------- controls ---------- */
+  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+  .preset{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:13px;
+    padding:9px 4px;font-weight:700;font-size:14px;min-height:48px}
+  .preset small{display:block;font-weight:500;color:var(--muted);font-size:11.5px;margin-top:1px}
+  .preset[aria-pressed=true]{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-strong)}
+  .preset[aria-pressed=true] small{color:var(--teal-strong)}
+  .slider-row{padding:10px 0 2px;border-top:1px solid var(--line)}
+  .slider-row:first-of-type{border-top:0}
+  .slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .slider-head label{font-weight:700;font-size:14.5px}
+  .slider-head output{font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums;font-size:14px}
+  .slider-row p{margin:1px 0 2px;color:var(--muted);font-size:12.5px}
+  .slider-row input[type=range]{width:100%;height:38px;accent-color:var(--teal);margin:0}
+  .target-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px 0 2px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .target-row label{font-weight:700;font-size:14.5px}
+  .seg{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:3px}
+  .seg button{border:0;background:transparent;color:var(--muted);font-weight:800;border-radius:9px;
+    padding:6px 18px;min-height:40px}
+  .seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+
+  .progress{height:12px;border-radius:999px;background:var(--surface2);overflow:hidden;margin:12px 0 8px}
+  .progress i{display:block;height:100%;width:0;background:var(--teal);border-radius:999px;transition:width .25s}
+  .status{font-size:14px;color:var(--muted);margin:8px 0 0;min-height:21px}
+  .status.err{color:var(--danger);font-weight:600}
+  .result{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+  .result-file{font-weight:800;font-size:15px;margin:0 0 2px;overflow-wrap:anywhere}
+  .result-file span{color:var(--muted);font-weight:600}
+  .result video,.result img.result-img{width:100%;border-radius:12px;background:#000;display:block;margin-top:12px;max-height:46vh;object-fit:contain}
+  .result .preview-close{width:100%;margin-top:10px}
+  .result-actions{display:grid;gap:8px;margin-top:12px}
+  .result-actions .btn{width:100%}
+  .result-hint{color:var(--muted);font-size:13px;margin:10px 2px 0}
+  .result-preview-label{color:var(--muted);font-size:13px;margin:14px 2px 0}
+  /* Fixed save bar: the result must be impossible to miss after a
+     render, wherever the page happens to be scrolled to. */
+  /* The save bar must sit above every video surface and always
+     receive the tap itself — never let a <video> absorb it. */
+  .save-bar{position:fixed;left:0;right:0;bottom:0;z-index:9999;background:var(--surface);
+    border-top:1.5px solid var(--teal);box-shadow:0 -8px 28px rgba(0,0,0,.22);
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    pointer-events:auto;transform:translateZ(0);isolation:isolate}
+  .save-bar .btn{min-height:54px;touch-action:manipulation;pointer-events:auto}
+  .save-bar-inner{max-width:1060px;margin:0 auto}
+  .save-bar-top{display:flex;align-items:flex-start;gap:10px}
+  .save-bar-title{flex:1;font-weight:800;font-size:15px;margin:0;overflow-wrap:anywhere}
+  .save-bar-title span{display:block;color:var(--muted);font-weight:600;font-size:13px}
+  .save-bar-close{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);
+    background:var(--surface2);color:var(--ink);font-size:16px}
+  .save-bar-actions{display:flex;gap:8px;margin-top:10px}
+  .save-bar-actions .btn{flex:1;padding:12px 8px}
+  body.has-save-bar .wrap{padding-bottom:190px}
+  .note{color:var(--muted);font-size:13px;margin:14px 2px 0}
+  .version-badge{display:inline-block;margin:10px 0 0;background:var(--teal-soft);
+    color:var(--teal-strong);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700}
+  [hidden]{display:none !important}
+  @media (prefers-reduced-motion:reduce){ .progress i{transition:none} }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="intro">
+    <h1>Video burem jadi <span class="hl">jernih</span></h1>
+    <p>Pilih video 360p yang burem, lalu naikkan ke 720p sambil ditajamkan dan dibersihkan gambarnya. Geser garis di tengah untuk membandingkan sebelum dan sesudah.</p>
+    <p class="version-badge">Versi baru 7 Des malam — tombol simpan 💾 “Simpan ke HP sekarang”</p>
+  </div>
+  <ol class="steps">
+    <li><b>1</b> Pilih video</li>
+    <li><b>2</b> Atur kejernihan</li>
+    <li><b>3</b> Simpan hasil</li>
+  </ol>
+
+  <div class="layout">
+    <div>
+      <section class="card stage-card" aria-label="Pratinjau sebelum dan sesudah">
+        <div class="stage" id="stage">
+          <canvas id="glCanvas" aria-label="Hasil sesudah dijernihkan"></canvas>
+          <div class="before-layer" id="beforeLayer">
+            <video id="srcVideo" playsinline loop preload="auto" hidden></video>
+            <img id="srcImg" alt="Gambar asli sebelum dijernihkan" hidden>
+          </div>
+          <span class="tag before">SEBELUM</span>
+          <span class="tag after">SESUDAH</span>
+          <div class="divider" aria-hidden="true"><span class="grip">⇔</span></div>
+          <input class="split-range" id="splitRange" type="range" min="0" max="100" value="50"
+                 aria-label="Geser untuk membandingkan sebelum dan sesudah">
+          <button class="play-overlay" id="playOverlay" type="button" aria-label="Putar video" hidden><span>▶</span></button>
+        </div>
+        <div class="transport" id="transport" hidden>
+          <button class="icon-btn" id="playBtn" type="button" aria-label="Putar atau jeda">▶</button>
+          <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi video">
+          <span class="time" id="timeLabel">0:00 / 0:00</span>
+          <button class="icon-btn" id="muteBtn" type="button" aria-label="Suara nyala atau mati">🔊</button>
+        </div>
+        <div class="meta" id="meta"></div>
+      </section>
+
+      <div class="drop" id="drop" style="margin-top:18px">
+        <div class="big" aria-hidden="true">🎬</div>
+        <p><strong id="dropTitle">Taruh video di sini</strong></p>
+        <p id="dropSub">atau ketuk tombol di bawah. Bisa juga gambar (foto/screenshot).</p>
+        <button class="btn btn-primary" id="pickBtn" type="button">Pilih video / gambar</button>
+        <input id="fileInput" type="file" accept="video/*,image/*" hidden>
+      </div>
+      <p class="note">Video diproses langsung di HP ini, tidak diunggah ke mana pun. Detail yang sudah hilang total dari video asli tidak bisa diciptakan ulang, tapi tepi gambar dibuat jauh lebih tajam dan bersih.</p>
+    </div>
+
+    <div>
+      <section class="card card-pad" aria-label="Pengaturan kejernihan">
+        <h2>Pengaturan kejernihan</h2>
+        <p class="sub">Pilih preset, atau geser sendiri sampai pas. Perubahan langsung terlihat di pratinjau.</p>
+        <div class="presets" role="group" aria-label="Preset kejernihan">
+          <button class="preset" type="button" data-preset="natural" aria-pressed="false">Natural<small>halus</small></button>
+          <button class="preset" type="button" data-preset="jernih" aria-pressed="true">Jernih<small>seimbang</small></button>
+          <button class="preset" type="button" data-preset="maksimal" aria-pressed="false">Maksimal<small>paling tajam</small></button>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head"><label for="sStrength">Kekuatan efek</label><output id="oStrength">100%</output></div>
+          <p>Pengali semua efek di bawah sekaligus.</p>
+          <input id="sStrength" type="range" min="0" max="150" value="100">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="sSharp">Ketajaman</label><output id="oSharp">55</output></div>
+          <p>Mempertegas tepi dan detail kecil (deblur).</p>
+          <input id="sSharp" type="range" min="0" max="100" value="55">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="sClean">Kebersihan gambar</label><output id="oClean">55</output></div>
+          <p>Mengurangi bintik noise dan kotak-kotak kompresi.</p>
+          <input id="sClean" type="range" min="0" max="100" value="55">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="sContrast">Kontras</label><output id="oContrast">35</output></div>
+          <p>Membuat gelap-terang lebih tegas, gambar tidak pucat.</p>
+          <input id="sContrast" type="range" min="0" max="100" value="35">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><label for="sColor">Warna</label><output id="oColor">35</output></div>
+          <p>Menghidupkan warna yang kusam.</p>
+          <input id="sColor" type="range" min="0" max="100" value="35">
+        </div>
+
+        <div class="target-row">
+          <label id="targetLabel">Ukuran hasil</label>
+          <div class="seg" role="group" aria-labelledby="targetLabel">
+            <button type="button" id="t720" aria-pressed="true">720p</button>
+            <button type="button" id="t1080" aria-pressed="false">1080p</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card card-pad" style="margin-top:18px" aria-label="Simpan hasil">
+        <h2>Simpan hasil</h2>
+        <p class="sub" id="saveSub">Hasil disimpan sebagai video 720p yang sudah dijernihkan, lengkap dengan suaranya.</p>
+        <button class="btn btn-amber" id="exportBtn" type="button">⚙ Proses jadi video jernih</button>
+        <div id="exportBox" hidden>
+          <div class="progress" role="progressbar" aria-label="Kemajuan memproses" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><i id="progressFill"></i></div>
+          <button class="btn btn-ghost" id="cancelBtn" type="button" style="width:100%">Batalkan</button>
+        </div>
+        <p class="status" id="status" role="status"></p>
+        <div class="result" id="resultBox" hidden>
+          <p class="result-file" id="resultFileName">Hasil siap disimpan</p>
+          <div class="result-actions">
+            <button class="btn btn-primary" id="saveBtn" type="button">💾 Simpan ke HP sekarang</button>
+            <a class="btn btn-ghost" id="downloadLink" href="#" download>⬇ Unduh langsung (folder Download)</a>
+            <a class="btn btn-ghost" id="openTabLink" href="#" target="_blank" rel="noopener">↗ Buka hasil di tab baru (cadangan)</a>
+            <button class="btn btn-ghost" id="previewBtn" type="button">▶ Lihat pratinjau (hanya menonton)</button>
+          </div>
+          <p class="result-hint" id="resultHint">Ketuk “💾 Simpan ke HP sekarang”, lalu pilih Simpan ke perangkat / Files / Galeri di menu yang muncul.</p>
+          <p class="result-hint" id="saveMethod"></p>
+          <!-- Preview stays hidden until asked for, and is never the
+               save route: opening a player on a save tap is exactly
+               the bug the user reported ("malah nonton video"). -->
+          <div id="previewBox" hidden>
+            <p class="result-preview-label" id="resultPreviewLabel">Ini hanya pratinjau untuk menonton. Untuk menyimpan, tutup pratinjau ini lalu ketuk tombol simpan.</p>
+            <video id="resultVideo" controls playsinline hidden></video>
+            <img class="result-img" id="resultImg" alt="Gambar hasil yang sudah dijernihkan" hidden>
+            <button class="btn btn-ghost preview-close" id="closePreviewBtn" type="button">✕ Tutup pratinjau — kembali ke tombol simpan</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="save-bar" id="saveBar" hidden role="region" aria-label="Hasil siap disimpan">
+  <div class="save-bar-inner">
+    <div class="save-bar-top">
+      <p class="save-bar-title" id="saveBarTitle">✅ Hasil siap disimpan</p>
+      <button class="save-bar-close" id="saveBarClose" type="button" aria-label="Tutup bilah simpan">✕</button>
+    </div>
+    <div class="save-bar-actions">
+      <button class="btn btn-primary" id="barSaveBtn" type="button">💾 Simpan ke HP sekarang</button>
+      <a class="btn btn-ghost" id="barDownloadLink" href="#" download>⬇ Unduh langsung</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var stage=$("stage"), canvas=$("glCanvas"), video=$("srcVideo"), img=$("srcImg"),
+    splitRange=$("splitRange"), playOverlay=$("playOverlay"), transport=$("transport"),
+    playBtn=$("playBtn"), seek=$("seek"), timeLabel=$("timeLabel"), muteBtn=$("muteBtn"),
+    meta=$("meta"), drop=$("drop"), fileInput=$("fileInput"), statusEl=$("status"),
+    exportBtn=$("exportBtn"), exportBox=$("exportBox"), cancelBtn=$("cancelBtn"),
+    progressFill=$("progressFill"), progressBar=$("progressBar"),
+    resultBox=$("resultBox"), resultVideo=$("resultVideo"), downloadLink=$("downloadLink"),
+    saveBtn=$("saveBtn"), previewBtn=$("previewBtn"), previewBox=$("previewBox"),
+    openTabLink=$("openTabLink"),
+    closePreviewBtn=$("closePreviewBtn"), resultImg=$("resultImg"), resultHint=$("resultHint"),
+    resultFileName=$("resultFileName"), resultPreviewLabel=$("resultPreviewLabel"),
+    saveMethod=$("saveMethod"),
+    saveBar=$("saveBar"), saveBarTitle=$("saveBarTitle"), saveBarClose=$("saveBarClose"),
+    barSaveBtn=$("barSaveBtn"), barDownloadLink=$("barDownloadLink");
+
+var state = {
+  kind:"demo",            // demo | video | image
+  srcW:640, srcH:360, outW:1280, outH:720, target:720,
+  fileName:"contoh", duration:0, exporting:false, muted:false
+};
+var PRESETS = {
+  natural:  {sharp:30, clean:35, contrast:18, color:18},
+  jernih:   {sharp:55, clean:55, contrast:35, color:35},
+  maksimal: {sharp:85, clean:75, contrast:55, color:50}
+};
+var sliders = { strength:$("sStrength"), sharp:$("sSharp"), clean:$("sClean"),
+                contrast:$("sContrast"), color:$("sColor") };
+var outputs = { strength:$("oStrength"), sharp:$("oSharp"), clean:$("oClean"),
+                contrast:$("oContrast"), color:$("oColor") };
+
+function setStatus(msg, isErr){
+  statusEl.textContent = msg || "";
+  statusEl.className = "status" + (isErr ? " err" : "");
+}
+function fmtTime(s){
+  if(!isFinite(s) || s<0) s=0;
+  var m=Math.floor(s/60), sec=Math.floor(s%60);
+  return m+":"+(sec<10?"0":"")+sec;
+}
+function fmtSize(bytes){
+  if(bytes>1048576) return (bytes/1048576).toFixed(1).replace(".",",")+" MB";
+  return Math.max(1,Math.round(bytes/1024))+" KB";
+}
+
+/* ================= WebGL enhancement pipeline =================
+   Per frame: edge-preserving denoise (cleans noise / compression
+   blocks without smearing edges) -> unsharp-mask deblur (detail
+   from a wide blur is added back) -> contrast + colour.        */
+var gl = canvas.getContext("webgl", {preserveDrawingBuffer:true}) ||
+         canvas.getContext("experimental-webgl", {preserveDrawingBuffer:true});
+var prog=null, tex=null, uni={};
+var VERT = "attribute vec2 p; varying vec2 uv;" +
+  "void main(){ uv = vec2(p.x*0.5+0.5, 0.5-p.y*0.5); gl_Position = vec4(p,0.0,1.0); }";
+var FRAG = [
+"precision highp float;",
+"varying vec2 uv;",
+"uniform sampler2D tex;",
+"uniform vec2 texel;",
+"uniform float sharp, clean, contrast, color;",
+"vec3 blurAt(vec2 c, float r){",
+"  vec2 d = texel * r;",
+"  vec3 s = texture2D(tex,c).rgb * 0.25;",
+"  s += (texture2D(tex,c+vec2(d.x,0.)).rgb + texture2D(tex,c-vec2(d.x,0.)).rgb",
+"      + texture2D(tex,c+vec2(0.,d.y)).rgb + texture2D(tex,c-vec2(0.,d.y)).rgb) * 0.125;",
+"  s += (texture2D(tex,c+d).rgb + texture2D(tex,c-d).rgb",
+"      + texture2D(tex,c+vec2(d.x,-d.y)).rgb + texture2D(tex,c+vec2(-d.x,d.y)).rgb) * 0.0625;",
+"  return s;",
+"}",
+"void main(){",
+"  vec3 c = texture2D(tex, uv).rgb;",
+"  vec3 near = blurAt(uv, 1.0);",
+"  vec3 wide = blurAt(uv, 2.6);",
+"  float edge = length(c - near);",
+"  float w = clean * (1.0 - smoothstep(0.015, 0.16, edge));",
+"  vec3 denoised = mix(c, near, clamp(w, 0.0, 0.92));",
+"  vec3 detail = denoised - wide;",
+"  vec3 col = denoised + detail * sharp;",
+"  col = (col - 0.5) * (1.0 + contrast) + 0.5;",
+"  float luma = dot(col, vec3(0.299, 0.587, 0.114));",
+"  col = mix(vec3(luma), col, 1.0 + color);",
+"  col = pow(clamp(col, 0.0, 1.0), vec3(0.985));",
+"  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);",
+"}"
+].join("\n");
+
+function initGL(){
+  if(!gl) return false;
+  function sh(type, src){
+    var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)){ console.error(gl.getShaderInfoLog(s)); return null; }
+    return s;
+  }
+  var vs=sh(gl.VERTEX_SHADER, VERT), fs=sh(gl.FRAGMENT_SHADER, FRAG);
+  if(!vs||!fs) return false;
+  prog = gl.createProgram();
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+  gl.useProgram(prog);
+  var buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  var loc = gl.getAttribLocation(prog, "p");
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  ["tex","texel","sharp","clean","contrast","color"].forEach(function(n){
+    uni[n] = gl.getUniformLocation(prog, n);
+  });
+  gl.uniform1i(uni.tex, 0);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  return true;
+}
+var glOK = initGL();
+
+function effectValues(){
+  var k = (+sliders.strength.value)/100;
+  return {
+    sharp:    (+sliders.sharp.value)/100 * 2.0 * k,
+    clean:    Math.min(1, (+sliders.clean.value)/100 * k),
+    contrast: (+sliders.contrast.value)/100 * 0.45 * k,
+    color:    (+sliders.color.value)/100 * 0.55 * k
+  };
+}
+
+var ctx2d = null;
+function drawFrame(source){
+  if(!source) return;
+  if(glOK){
+    if(canvas.width !== state.outW || canvas.height !== state.outH){
+      canvas.width = state.outW; canvas.height = state.outH;
+    }
+    gl.viewport(0,0,state.outW,state.outH);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    try{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source); }
+    catch(e){ return; }
+    var fx = effectValues();
+    gl.uniform2f(uni.texel, 1/state.srcW, 1/state.srcH);
+    gl.uniform1f(uni.sharp, fx.sharp);
+    gl.uniform1f(uni.clean, fx.clean);
+    gl.uniform1f(uni.contrast, fx.contrast);
+    gl.uniform1f(uni.color, fx.color);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  } else {
+    if(!ctx2d) ctx2d = canvas.getContext("2d");
+    canvas.width = state.outW; canvas.height = state.outH;
+    var f = effectValues();
+    ctx2d.filter = "contrast("+(1+f.contrast)+") saturate("+(1+f.color)+") brightness(1.02)";
+    ctx2d.imageSmoothingEnabled = true; ctx2d.imageSmoothingQuality = "high";
+    ctx2d.drawImage(source, 0, 0, state.outW, state.outH);
+  }
+}
+function currentSource(){
+  if(state.kind === "video") return (video.readyState >= 2) ? video : null;
+  return (img.complete && img.naturalWidth) ? img : null;
+}
+function renderLoop(){
+  var src = currentSource();
+  if(src && (needsRedraw || (state.kind === "video" && (!video.paused || video.seeking || state.exporting)))){
+    drawFrame(src);
+    needsRedraw = false;
+  }
+  if(state.kind === "video" && !seekingUI){
+    var d = video.duration || 0;
+    seek.value = d ? Math.round(video.currentTime/d*1000) : 0;
+    timeLabel.textContent = fmtTime(video.currentTime)+" / "+fmtTime(d);
+    if(state.exporting && d){
+      var pct = Math.min(100, Math.round(video.currentTime/d*100));
+      progressFill.style.width = pct+"%";
+      progressBar.setAttribute("aria-valuenow", pct);
+      setStatus("Memproses… "+pct+"% — jangan tutup halaman ini, jaga layar tetap menyala.");
+      /* Safety net: if the 'ended' event never arrives, still stop
+         the recorder at the end so the save buttons appear. */
+      if(video.currentTime >= d - 0.05 && recorder && recorder.state === "recording" && !exportStopScheduled){
+        exportStopScheduled = true;
+        setTimeout(function(){
+          if(recorder && recorder.state !== "inactive") recorder.stop();
+        }, 350);
+      }
+    }
+  }
+  requestAnimationFrame(renderLoop);
+}
+var needsRedraw = true, seekingUI = false;
+
+/* ================= sizing / meta ================= */
+function computeOutput(){
+  var shortSide = Math.min(state.srcW, state.srcH);
+  var scale = state.target / shortSide;
+  if(scale < 1) scale = 1;                 // never shrink, still enhance
+  state.outW = Math.round(state.srcW*scale/2)*2;
+  state.outH = Math.round(state.srcH*scale/2)*2;
+  var ar = state.srcW/state.srcH;
+  stage.style.aspectRatio = state.srcW+" / "+state.srcH;
+  stage.style.setProperty("--ar", ar);
+  stage.classList.toggle("portrait", ar < 1);
+  needsRedraw = true;
+  updateMeta();
+  updateSaveCopy();
+}
+function chip(text, plain){
+  var s=document.createElement("span");
+  s.className="chip"+(plain?" plain":""); s.textContent=text; return s;
+}
+function updateMeta(){
+  meta.innerHTML = "";
+  if(state.kind === "demo") meta.appendChild(chip("Contoh — pilih video kamu untuk mulai", true));
+  meta.appendChild(chip(state.srcW+"×"+state.srcH+"  →  "+state.outW+"×"+state.outH));
+  if(state.kind === "video" && state.duration)
+    meta.appendChild(chip("Durasi "+fmtTime(state.duration), true));
+  if(state.fileName && state.kind !== "demo")
+    meta.appendChild(chip(state.fileName, true));
+}
+function updateSaveCopy(){
+  var p = state.target+"p";
+  if(state.kind === "video"){
+    /* Not called "Simpan": pressing this plays the video once while
+       it is recorded. Labelling it save made that playback look
+       like the save button misbehaving. */
+    exportBtn.textContent = "⚙ Proses jadi video jernih ("+p+")";
+    $("saveSub").textContent = "Ketuk proses, lalu video diputar sekali selama diproses (selama durasinya) — itu normal, bukan tombol simpan. Setelah selesai, bilah simpan muncul di bawah layar; ketuk “💾 Simpan ke HP sekarang” di situ.";
+  } else {
+    exportBtn.textContent = "⚙ Proses jadi gambar jernih ("+p+")";
+    $("saveSub").textContent = "Setelah diproses, bilah simpan muncul di bawah layar; ketuk “💾 Simpan ke HP sekarang” di situ.";
+  }
+}
+
+/* ================= demo image (blurry 360p-style) ================= */
+function makeDemo(){
+  var small = document.createElement("canvas"); small.width=320; small.height=180;
+  var c = small.getContext("2d");
+  var sky = c.createLinearGradient(0,0,0,180);
+  sky.addColorStop(0,"#7ec8e3"); sky.addColorStop(.6,"#cdeffd"); sky.addColorStop(1,"#fef3c7");
+  c.fillStyle=sky; c.fillRect(0,0,320,180);
+  c.fillStyle="#fbbf24"; c.beginPath(); c.arc(268,38,20,0,7); c.fill();
+  c.fillStyle="#ffffff";
+  [[60,34,26],[88,30,20],[190,26,22]].forEach(function(cl){
+    c.beginPath(); c.arc(cl[0],cl[1],cl[2]*.55,0,7); c.arc(cl[0]+cl[2]*.6,cl[1]+3,cl[2]*.42,0,7); c.fill();
+  });
+  c.fillStyle="#4d7c0f"; c.beginPath(); c.moveTo(0,180); c.lineTo(0,118);
+  c.quadraticCurveTo(90,84,180,116); c.quadraticCurveTo(260,140,320,112); c.lineTo(320,180); c.fill();
+  c.fillStyle="#65a30d"; c.beginPath(); c.moveTo(0,180); c.lineTo(0,146);
+  c.quadraticCurveTo(120,118,320,150); c.lineTo(320,180); c.fill();
+  // house
+  c.fillStyle="#fff7ed"; c.fillRect(118,96,64,46);
+  c.fillStyle="#b91c1c"; c.beginPath(); c.moveTo(110,98); c.lineTo(150,72); c.lineTo(190,98); c.fill();
+  c.fillStyle="#92400e"; c.fillRect(142,116,16,26);
+  c.fillStyle="#38bdf8"; c.fillRect(124,106,13,13); c.fillRect(163,106,13,13);
+  // tree
+  c.fillStyle="#78350f"; c.fillRect(228,116,7,30);
+  c.fillStyle="#15803d"; c.beginPath(); c.arc(231,102,24,0,7); c.fill();
+  c.fillStyle="#dc2626";
+  [[218,96],[240,90],[232,112],[246,106]].forEach(function(a){ c.beginPath(); c.arc(a[0],a[1],3.4,0,7); c.fill(); });
+  c.fillStyle="#1e3a5f"; c.font="800 21px 'Plus Jakarta Sans',sans-serif"; c.textAlign="center";
+  c.fillText("360p BUREM", 160, 34);
+  // upscale blurred to 640x360 = the "before"
+  var big = document.createElement("canvas"); big.width=640; big.height=360;
+  var b = big.getContext("2d");
+  b.imageSmoothingEnabled = true; b.imageSmoothingQuality = "high";
+  b.drawImage(small,0,0,640,360);
+  img.src = big.toDataURL("image/png");
+}
+
+/* ================= loading files ================= */
+var objectURL = null;
+function loadFile(file){
+  if(!file) return;
+  var isVideo = file.type.indexOf("video/")===0;
+  var isImage = file.type.indexOf("image/")===0;
+  if(!isVideo && !isImage){ setStatus("File itu bukan video atau gambar. Pilih file video ya.", true); return; }
+  if(objectURL) URL.revokeObjectURL(objectURL);
+  objectURL = URL.createObjectURL(file);
+  state.fileName = file.name;
+  hideResult(); resultFile = null; resultSaved = false; guardArmed = false;
+  guardDismissed = false;
+  armBackGuard();
+  if(resultURL){ URL.revokeObjectURL(resultURL); resultURL = null; }
+  resultVideo.removeAttribute("src");
+  setStatus("");
+  if(isVideo){
+    state.kind = "video";
+    img.hidden = true; video.hidden = false;
+    video.src = objectURL;
+    transport.hidden = false;
+    playOverlay.hidden = false;
+    video.onloadedmetadata = function(){
+      state.srcW = video.videoWidth; state.srcH = video.videoHeight;
+      state.duration = video.duration;
+      computeOutput(); needsRedraw = true;
+      setStatus("Video siap. Atur kejernihannya, lalu simpan.");
+    };
+    video.onerror = function(){ setStatus("Video ini tidak bisa dibuka di browser. Coba format MP4.", true); };
+  } else {
+    state.kind = "image";
+    video.pause(); video.removeAttribute("src"); video.load();
+    video.hidden = true; img.hidden = false;
+    transport.hidden = true; playOverlay.hidden = true;
+    img.onload = function(){
+      state.srcW = img.naturalWidth; state.srcH = img.naturalHeight;
+      computeOutput(); needsRedraw = true;
+      setStatus("Gambar siap. Atur kejernihannya, lalu simpan.");
+    };
+    img.src = objectURL;
+  }
+  $("dropTitle").textContent = "Ganti dengan video lain?";
+  $("dropSub").textContent = "Taruh file baru di sini, atau ketuk tombol di bawah.";
+}
+$("pickBtn").addEventListener("click", function(){ fileInput.click(); });
+fileInput.addEventListener("change", function(){
+  loadFile(fileInput.files[0]); fileInput.value = "";
+});
+["dragenter","dragover"].forEach(function(ev){
+  drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+});
+["dragleave","drop"].forEach(function(ev){
+  drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+});
+drop.addEventListener("drop", function(e){
+  if(e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]);
+});
+
+/* ================= before/after + transport ================= */
+splitRange.addEventListener("input", function(){
+  stage.style.setProperty("--split", splitRange.value+"%");
+});
+stage.style.setProperty("--split","50%");
+
+function syncPlayUI(){
+  var playing = state.kind==="video" && !video.paused && !video.ended;
+  playBtn.textContent = playing ? "⏸" : "▶";
+  /* While a result waits unsaved, no play surface over the stage. */
+  playOverlay.hidden = !(state.kind==="video" && !playing && !state.exporting &&
+                         !(resultFile && !resultSaved));
+}
+function togglePlay(){
+  if(state.kind !== "video") return;
+  ensureAudioGraph();
+  if(video.paused){ restoreSourceSurface(); video.play(); } else video.pause();
+}
+playBtn.addEventListener("click", togglePlay);
+playOverlay.addEventListener("click", togglePlay);
+video.addEventListener("play", syncPlayUI);
+video.addEventListener("pause", function(){
+  syncPlayUI();
+  /* While a result is waiting to be saved, keep no live video
+     surface on screen that could sit under the save bar. */
+  if(resultFile && !state.exporting) snapshotHideSource();
+});
+video.addEventListener("seeked", function(){
+  needsRedraw = true;
+  if(resultFile && !state.exporting && video.paused) snapshotHideSource();
+});
+/* Replace the source <video> with a still of its current frame
+   (same picture in the before/after stage, but no video surface
+   to swallow taps meant for the save bar). */
+function snapshotHideSource(){
+  if(state.kind !== "video" || video.hidden || video.readyState < 2) return;
+  try{
+    var c = document.createElement("canvas");
+    c.width = state.srcW; c.height = state.srcH;
+    c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
+    img.src = c.toDataURL("image/jpeg", 0.85);
+    img.hidden = false; video.hidden = true;
+  }catch(e){}
+}
+function restoreSourceSurface(){
+  if(state.kind !== "video") return;
+  img.hidden = true; video.hidden = false;
+}
+seek.addEventListener("pointerdown", function(){ seekingUI = true; restoreSourceSurface(); });
+seek.addEventListener("input", function(){
+  if(video.duration) video.currentTime = seek.value/1000*video.duration;
+  needsRedraw = true;
+});
+seek.addEventListener("change", function(){ seekingUI = false; });
+muteBtn.addEventListener("click", function(){
+  state.muted = !state.muted;
+  muteBtn.textContent = state.muted ? "🔇" : "🔊";
+  if(gainNode) gainNode.gain.value = state.muted ? 0 : 1;
+  else video.muted = state.muted;
+});
+
+/* ================= controls ================= */
+function refreshOutputs(){
+  outputs.strength.textContent = sliders.strength.value+"%";
+  outputs.sharp.textContent = sliders.sharp.value;
+  outputs.clean.textContent = sliders.clean.value;
+  outputs.contrast.textContent = sliders.contrast.value;
+  outputs.color.textContent = sliders.color.value;
+  needsRedraw = true;
+}
+Object.keys(sliders).forEach(function(k){
+  sliders[k].addEventListener("input", function(){
+    if(k !== "strength") clearPresets();
+    refreshOutputs();
+  });
+});
+function clearPresets(){
+  document.querySelectorAll(".preset").forEach(function(b){ b.setAttribute("aria-pressed","false"); });
+}
+document.querySelectorAll(".preset").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    var p = PRESETS[btn.getAttribute("data-preset")];
+    sliders.sharp.value=p.sharp; sliders.clean.value=p.clean;
+    sliders.contrast.value=p.contrast; sliders.color.value=p.color;
+    clearPresets(); btn.setAttribute("aria-pressed","true");
+    refreshOutputs();
+  });
+});
+function setTarget(t){
+  state.target = t;
+  $("t720").setAttribute("aria-pressed", t===720 ? "true":"false");
+  $("t1080").setAttribute("aria-pressed", t===1080 ? "true":"false");
+  computeOutput();
+}
+$("t720").addEventListener("click", function(){ setTarget(720); });
+$("t1080").addEventListener("click", function(){ setTarget(1080); });
+
+/* ================= audio routing (for export) ================= */
+var audioCtx=null, gainNode=null, streamDest=null, audioGraphTried=false;
+function ensureAudioGraph(){
+  if(audioGraphTried) { if(audioCtx && audioCtx.state==="suspended") audioCtx.resume(); return; }
+  audioGraphTried = true;
+  try{
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    audioCtx = new AC();
+    var src = audioCtx.createMediaElementSource(video);
+    gainNode = audioCtx.createGain();
+    gainNode.gain.value = state.muted ? 0 : 1;
+    streamDest = audioCtx.createMediaStreamDestination();
+    src.connect(gainNode); gainNode.connect(audioCtx.destination);
+    src.connect(streamDest);
+    video.muted = false;
+  }catch(e){ audioCtx=null; gainNode=null; streamDest=null; }
+}
+
+/* ================= export ================= */
+var recorder=null, chunks=[], wakeLock=null, exportCancelled=false, exportStopScheduled=false;
+function pickMime(){
+  var list = ["video/mp4;codecs=avc1,mp4a.40.2","video/mp4",
+              "video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  if(!window.MediaRecorder) return "";
+  for(var i=0;i<list.length;i++)
+    if(MediaRecorder.isTypeSupported(list[i])) return list[i];
+  return "";
+}
+function baseName(){
+  var n = (state.fileName||"video").replace(/\.[^.]+$/,"").replace(/[^\w\- ]+/g,"").trim();
+  return (n||"video")+"-jernih-"+state.target+"p";
+}
+/* Saving from the phone is the fragile part, and the previous fix
+   made it worse in a way that looked identical to the bug: in an
+   Android WebView navigator.share with files is usually absent, so
+   the save tap fell through to the "preview" route and opened the
+   result player — the user tapped save and got a video to watch,
+   with no long-press download menu in a WebView to escape through.
+   So a save tap NEVER opens a player now. Only two real storage
+   routes exist, both always shown so the user can try the other:
+   1. the phone's save/share sheet (navigator.share with a File),
+      when the device reports it — no navigation at all;
+   2. a real <a download> anchor the user taps directly (never a
+      programmatic click), which is the download the shell handles.
+   Whichever route the device supports is the big primary button;
+   the other stays visible as the fallback. The preview player is
+   behind its own clearly-labelled "only watching" button. */
+var resultFile = null, resultURL = null, resultIsVideo = false;
+var resultSaved = false, saveRoute = "download";
+function hideResult(){
+  resultBox.hidden = true;
+  saveBar.hidden = true;
+  previewBox.hidden = true;
+  if(!resultVideo.paused) resultVideo.pause();
+  document.body.classList.remove("has-save-bar");
+}
+/* ---- Back-button guard ----------------------------------------
+   A render lives only in this page's memory, so one Back press
+   used to throw it away. While a file is loaded / exporting /
+   a result is unsaved, keep a spare history entry: Back lands on
+   it (popstate) instead of leaving, and we re-arm and point at
+   the save button. Saving, or closing the save bar with ✕,
+   disarms it so Back works normally again. */
+var guardArmed = false, guardDismissed = false, guardViaHash = false;
+function armBackGuard(){
+  if(guardArmed) return;
+  guardArmed = true;
+  try{ history.pushState({videoJernihGuard:true}, ""); guardViaHash = false; }
+  catch(e){
+    /* Sandboxed frames can refuse pushState; a hash entry still
+       gives Back somewhere harmless to land. */
+    guardViaHash = true;
+    if(location.hash !== "#hasil-siap") location.hash = "hasil-siap";
+  }
+}
+function onBackPress(){
+  if(state.exporting){
+    guardArmed = false; armBackGuard();
+    setStatus("Sedang memproses — jangan tekan tombol balik dulu, hasilnya bisa hilang.", true);
+    return;
+  }
+  if(resultFile && !resultSaved && !guardDismissed){
+    guardArmed = false; armBackGuard();
+    previewBox.hidden = true;
+    if(!resultVideo.paused) resultVideo.pause();
+    resultBox.hidden = false;
+    saveBar.hidden = false;
+    transport.hidden = true;
+    playOverlay.hidden = true;
+    document.body.classList.add("has-save-bar");
+    setStatus("Hasilmu masih ada di sini, tidak hilang. Ketuk “💾 Simpan ke HP sekarang” di bilah bawah untuk menyimpannya. Kalau memang mau keluar, ketuk ✕ di bilah itu dulu.");
+    try{ resultBox.scrollIntoView({behavior:"auto", block:"start"}); }catch(e){}
+    return;
+  }
+  guardArmed = false;
+  if(resultFile && resultSaved)
+    setStatus("Hasil sudah tersimpan. Tekan tombol balik sekali lagi kalau mau keluar.");
+}
+window.addEventListener("popstate", onBackPress);
+window.addEventListener("hashchange", function(){
+  if(guardViaHash && location.hash !== "#hasil-siap" &&
+     (state.exporting || (resultFile && !resultSaved && !guardDismissed)))
+    onBackPress();
+});
+window.addEventListener("beforeunload", function(e){
+  if(state.exporting || (resultFile && !resultSaved)){
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+function canShareResult(){
+  try{
+    if(!resultFile || !navigator.share) return false;
+    /* Some shells expose share without canShare; try it — a refusal
+       is caught and points at the download button, never a player. */
+    return !navigator.canShare || navigator.canShare({files:[resultFile]});
+  }catch(e){ return false; }
+}
+function showResult(blob, ext, isVideo){
+  var cleanType = (blob.type || "").split(";")[0] || (isVideo ? "video/mp4" : "image/jpeg");
+  var fileBlob = blob.type === cleanType ? blob : new Blob([blob], {type:cleanType});
+  var name = baseName()+"."+ext;
+  try{ resultFile = new File([fileBlob], name, {type:cleanType}); }
+  catch(e){ resultFile = fileBlob; resultFile.name = name; }
+  resultIsVideo = isVideo;
+  resultSaved = false;
+  if(resultURL) URL.revokeObjectURL(resultURL);
+  resultURL = URL.createObjectURL(fileBlob);
+  downloadLink.href = resultURL;
+  downloadLink.download = name;
+  barDownloadLink.href = resultURL;
+  barDownloadLink.download = name;
+  openTabLink.href = resultURL;
+  saveRoute = canShareResult() ? "share" : "download";
+  guardDismissed = false;
+  /* Both storage routes stay visible. The supported one is the big
+     primary; the other is the fallback if the first does nothing
+     on this phone. Neither opens a player. */
+  var sharePrimary = saveRoute === "share";
+  saveBtn.hidden = !sharePrimary;
+  barSaveBtn.hidden = !sharePrimary;
+  downloadLink.hidden = false;
+  barDownloadLink.hidden = false;
+  downloadLink.className = "btn " + (sharePrimary ? "btn-ghost" : "btn-primary");
+  barDownloadLink.className = "btn " + (sharePrimary ? "btn-ghost" : "btn-primary");
+  saveBtn.textContent = "💾 Simpan ke HP sekarang ("+fmtSize(fileBlob.size)+")";
+  barSaveBtn.textContent = "💾 Simpan ke HP sekarang";
+  downloadLink.textContent = sharePrimary
+    ? "⬇ Unduh langsung (folder Download)"
+    : "💾 Simpan ke HP sekarang — unduh langsung ("+fmtSize(fileBlob.size)+")";
+  barDownloadLink.textContent = sharePrimary
+    ? "⬇ Unduh langsung" : "💾 Simpan ke HP sekarang";
+  saveMethod.textContent = (sharePrimary
+    ? "Cara simpan di HP ini: menu simpan HP tersedia. Kalau menu itu tidak muncul, pakai tombol “⬇ Unduh langsung”."
+    : "Cara simpan di HP ini: menu simpan HP tidak tersedia, jadi tombol simpan mengunduh langsung ke folder Download.")
+    + " Kalau unduhan tetap tidak jalan, pakai “↗ Buka hasil di tab baru”, lalu menu ⋮ browser → Unduh.";
+  resultFileName.textContent = "";
+  resultFileName.appendChild(document.createTextNode("✅ Hasil siap: "+name+" "));
+  var sizeSpan = document.createElement("span");
+  sizeSpan.textContent = "("+fmtSize(fileBlob.size)+")";
+  resultFileName.appendChild(sizeSpan);
+  saveBarTitle.textContent = "";
+  saveBarTitle.appendChild(document.createTextNode("✅ Hasil siap disimpan"));
+  var barSub = document.createElement("span");
+  barSub.textContent = name+" • "+fmtSize(fileBlob.size);
+  saveBarTitle.appendChild(barSub);
+  resultHint.textContent = saveRoute === "share"
+    ? "Ketuk “💾 Simpan ke HP sekarang”, lalu pilih Simpan ke perangkat / Files / Galeri di menu yang muncul."
+    : "Ketuk “💾 Simpan ke HP sekarang” — file masuk ke folder Download, cari nama file di atas di aplikasi Files.";
+  previewBtn.textContent = isVideo ? "▶ Lihat pratinjau (hanya menonton)" : "🖼 Lihat gambar hasil";
+  /* No video surface anywhere on screen while a result waits to be
+     saved: result player unloaded, source paused and swapped for a
+     still, play overlay and transport hidden. Nothing can sit
+     under the fixed save bar and steal its tap. */
+  previewBox.hidden = true;
+  resultVideo.pause();
+  resultVideo.removeAttribute("src");
+  resultVideo.hidden = !isVideo;
+  resultImg.hidden = isVideo;
+  if(isVideo) resultVideo.style.aspectRatio = state.outW+" / "+state.outH;
+  else resultImg.src = resultURL;
+  if(state.kind === "video"){ video.pause(); snapshotHideSource(); }
+  playOverlay.hidden = true;
+  transport.hidden = true;
+  resultBox.hidden = false;
+  saveBar.hidden = false;
+  document.body.classList.add("has-save-bar");
+  armBackGuard();
+  setStatus("Selesai! Ketuk tombol simpan di bilah bawah layar untuk menyimpan hasilnya ke HP.");
+  try{ resultBox.scrollIntoView({behavior:"auto", block:"start"}); }catch(e){}
+}
+function restoreTransport(){
+  if(state.kind === "video"){ transport.hidden = false; syncPlayUI(); }
+}
+function doShare(){
+  if(!resultFile){ setStatus("Belum ada hasil. Proses dulu videonya ya.", true); return; }
+  setStatus("Membuka menu simpan HP… pilih Simpan ke perangkat / Files / Galeri.");
+  navigator.share({files:[resultFile], title:resultFile.name}).then(function(){
+    resultSaved = true; guardArmed = false;
+    restoreTransport();
+    setStatus("Hasil tersimpan / terkirim. Cek Galeri, Files, atau folder Download di HP — nama filenya "+resultFile.name+".");
+  }).catch(function(err){
+    if(err && err.name === "AbortError"){
+      setStatus("Dibatalkan — hasil belum tersimpan, tapi masih ada di sini. Ketuk lagi “💾 Simpan ke HP sekarang” ya.");
+    } else {
+      /* Share sheet refused: point at the direct-download button.
+         Never fall back to opening the player. */
+      setStatus("Menu simpan HP tidak bisa dibuka di sini. Pakai tombol “⬇ Unduh langsung” di bawah tombol simpan — hasilnya tetap aman di halaman ini.", true);
+      try{ resultBox.scrollIntoView({behavior:"auto", block:"start"}); }catch(e){}
+    }
+  });
+}
+function openPreview(){
+  if(!resultFile) return;
+  if(resultIsVideo && !resultVideo.getAttribute("src")) resultVideo.src = resultURL;
+  previewBox.hidden = false;
+  /* While the preview video is on screen the save bar steps aside,
+     so the two can never overlap and fight over a tap. */
+  saveBar.hidden = true;
+  document.body.classList.remove("has-save-bar");
+  resultPreviewLabel.textContent = "Ini hanya pratinjau untuk menonton, bukan cara menyimpan. Untuk menyimpan, tutup pratinjau ini lalu ketuk “💾 Simpan ke HP sekarang”.";
+  try{ previewBox.scrollIntoView({behavior:"auto", block:"start"}); }catch(e){}
+}
+function closePreview(){
+  previewBox.hidden = true;
+  if(!resultVideo.paused) resultVideo.pause();
+  if(resultFile){
+    saveBar.hidden = false;
+    document.body.classList.add("has-save-bar");
+    setStatus("Hasilmu masih ada — ketuk “💾 Simpan ke HP sekarang” di bilah bawah untuk menyimpannya.");
+    try{ resultBox.scrollIntoView({behavior:"auto", block:"start"}); }catch(e){}
+  }
+}
+previewBtn.addEventListener("click", openPreview);
+closePreviewBtn.addEventListener("click", closePreview);
+/* The save button only ever opens the phone's save sheet. When
+   that sheet is unavailable the button is hidden and the primary
+   control is the real download anchor instead — a save tap can
+   never open the player. */
+function primarySave(){
+  if(!resultFile){ setStatus("Belum ada hasil. Proses dulu videonya ya.", true); return; }
+  doShare();
+}
+saveBtn.addEventListener("click", primarySave);
+barSaveBtn.addEventListener("click", primarySave);
+/* Taps on the save bar belong to the bar alone. */
+["click","touchend"].forEach(function(ev){
+  saveBar.addEventListener(ev, function(e){ e.stopPropagation(); });
+});
+function onDownloadClick(){
+  /* Let the anchor do its real download; just record it and give
+     immediate on-page feedback so the tap visibly did something. */
+  resultSaved = true; guardArmed = false;
+  restoreTransport();
+  setStatus("Unduhan dimulai — cek notifikasi HP, lalu cari "+(resultFile ? resultFile.name : "file hasil")+
+            " di aplikasi Files → folder Download.");
+}
+downloadLink.addEventListener("click", onDownloadClick);
+barDownloadLink.addEventListener("click", onDownloadClick);
+saveBarClose.addEventListener("click", function(){
+  saveBar.hidden = true;
+  document.body.classList.remove("has-save-bar");
+  guardArmed = false;
+  guardDismissed = true;   /* Back may leave now; result stays in-page */
+  restoreTransport();
+  setStatus("Bilah simpan ditutup. Hasilnya masih ada di bagian “Simpan hasil” ini kalau mau disimpan nanti.");
+});
+function exportImage(){
+  var src = currentSource();
+  if(!src){ setStatus("Gambar belum siap, tunggu sebentar.", true); return; }
+  drawFrame(src);
+  canvas.toBlob(function(blob){
+    if(blob) showResult(blob, "jpg", false);
+    else setStatus("Gagal membuat gambar. Coba lagi ya.", true);
+  }, "image/jpeg", 0.92);
+}
+function exportVideo(){
+  if(!window.MediaRecorder || !canvas.captureStream){
+    setStatus("Browser ini belum bisa menyimpan video. Coba buka di Chrome ya.", true); return;
+  }
+  ensureAudioGraph();
+  var stream = canvas.captureStream(30);
+  var audioTracks = [];
+  if(streamDest) audioTracks = streamDest.stream.getAudioTracks();
+  if(!audioTracks.length && video.captureStream){
+    try{ audioTracks = video.captureStream().getAudioTracks(); }catch(e){}
+  }
+  audioTracks.forEach(function(t){ stream.addTrack(t); });
+  var mime = pickMime();
+  var opts = { videoBitsPerSecond: state.target>=1080 ? 14000000 : 8000000,
+               audioBitsPerSecond: 160000 };
+  if(mime) opts.mimeType = mime;
+  try{ recorder = new MediaRecorder(stream, opts); }
+  catch(e){ try{ recorder = new MediaRecorder(stream); }
+            catch(e2){ setStatus("Gagal memulai proses. Coba lagi ya.", true); return; } }
+  chunks = []; exportCancelled = false; exportStopScheduled = false;
+  recorder.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+  var finished = false;
+  function finishExport(){
+    if(finished) return;
+    finished = true;
+    state.exporting = false;
+    exportBox.hidden = true; exportBtn.disabled = false;
+    if(wakeLock){ wakeLock.release().catch(function(){}); wakeLock=null; }
+    video.loop = true; syncPlayUI();
+    if(exportCancelled){ restoreSourceSurface(); setStatus("Proses dibatalkan."); return; }
+    var type = (recorder.mimeType || mime || "video/webm");
+    var ext = type.indexOf("mp4")>=0 ? "mp4" : "webm";
+    var blob = new Blob(chunks, {type:type});
+    if(!blob.size){
+      setStatus("Hasilnya kosong — prosesnya gagal di tengah jalan. Coba lagi, dan jaga layar HP tetap menyala selama memproses.", true);
+      return;
+    }
+    try{ showResult(blob, ext, true); }
+    catch(e){
+      resultBox.hidden = false;
+      setStatus("Hasil selesai tapi tombol simpan gagal ditampilkan. Gulir ke bawah ke bagian “Simpan hasil”.", true);
+    }
+  }
+  recorder.onstop = finishExport;
+  recorder.onerror = function(){
+    /* Even on a recorder error, surface whatever was captured
+       instead of leaving the user with no result and no buttons. */
+    if(recorder.state !== "inactive"){ try{ recorder.stop(); }catch(e){ finishExport(); } }
+    else finishExport();
+  };
+  state.exporting = true;
+  resultSaved = false; armBackGuard();
+  restoreSourceSurface();
+  exportBtn.disabled = true; exportBox.hidden = false; hideResult();
+  progressFill.style.width = "0%"; progressBar.setAttribute("aria-valuenow","0");
+  playOverlay.hidden = true;
+  if(navigator.wakeLock) navigator.wakeLock.request("screen")
+    .then(function(w){ wakeLock=w; }).catch(function(){});
+  video.loop = false;
+  video.pause();
+  var start = function(){
+    recorder.start(250);
+    video.play().catch(function(){
+      setStatus("Video tidak bisa diputar untuk diproses.", true);
+      if(recorder.state!=="inactive") recorder.stop();
+    });
+  };
+  if(video.currentTime > 0.05){
+    var onSeeked = function(){ video.removeEventListener("seeked", onSeeked); start(); };
+    video.addEventListener("seeked", onSeeked);
+    video.currentTime = 0;
+  } else start();
+  setStatus("Memproses… 0% — jangan tutup halaman ini.");
+}
+video.addEventListener("ended", function(){
+  if(state.exporting && recorder && recorder.state!=="inactive") recorder.stop();
+  syncPlayUI();
+});
+cancelBtn.addEventListener("click", function(){
+  exportCancelled = true;
+  video.pause();
+  if(recorder && recorder.state!=="inactive") recorder.stop();
+});
+exportBtn.addEventListener("click", function(){
+  if(state.exporting) return;
+  if(state.kind === "video") exportVideo(); else exportImage();
+});
+
+/* ================= init ================= */
+img.hidden = false; video.hidden = true;
+img.onload = function(){ needsRedraw = true; };
+makeDemo();
+computeOutput();
+refreshOutputs();
+requestAnimationFrame(renderLoop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+# Build APK debug (Video Jernih native).
+# Pola dari seed949/dorry-editor-native .github/workflows/build-apk.yml:
+# ubuntu-24.04, JDK 17 Temurin, sdkmanager install platform + build-tools,
+# ./gradlew assembleDebug, apksigner verify. Tanpa NDK, tanpa keystore
+# (build debug auto-signed, bisa di-install).
+# Bedanya dengan Dorry Editor: aplikasi ini MEMANG memakai WebView
+# (halaman pemroses video dibundel sebagai aset lokal), jadi verifikasi
+# dex memeriksa keberadaan DownloadListener + SaveBridge, bukan
+# ketiadaan WebView. Tanpa permission INTERNET (semua lokal/offline).
+# Setelah hijau, APK dirilis sebagai GitHub Release v1.0.0-native supaya
+# ada link download publik yang stabil.
+name: Build APK (Video Jernih native)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install platform and build-tools
+        run: |
+          set +o pipefail
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK" --licenses > /dev/null
+          "$SDK" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --console=plain --stacktrace > /tmp/build.log 2>&1 || { echo "BUILD FAILED"; tail -n 120 /tmp/build.log; exit 1; }
+          echo "Gradle build OK"
+
+      - name: Simpan log build saat gagal
+        if: failure()
+        run: |
+          { echo "## Build gagal (run ${{ github.run_id }}, commit ${GITHUB_SHA})"; echo '```'; tail -c 8000 /tmp/build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify APK (signature + DownloadListener + no INTERNET)
+        run: |
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          "$BT/apksigner" verify --verbose "$APK"
+          "$BT/aapt2" dump badging "$APK" | grep -E "package:|sdkVersion|targetSdkVersion"
+          # Inti perbaikan: DownloadListener + bridge simpan HARUS ada di dex.
+          if ! unzip -p "$APK" 'classes*.dex' | grep -a -q "webkit/DownloadListener"; then
+            echo "GAGAL: DownloadListener tidak ditemukan di dex"
+            exit 1
+          fi
+          echo "OK: DownloadListener ada di dex"
+          if ! unzip -p "$APK" 'classes*.dex' | grep -a -q "videojernih/SaveBridge"; then
+            echo "GAGAL: SaveBridge tidak ditemukan di dex"
+            exit 1
+          fi
+          echo "OK: SaveBridge ada di dex"
+          # Bukti offline: tidak ada permission INTERNET di manifest.
+          if unzip -p "$APK" AndroidManifest.xml | grep -a -q "android.permission.INTERNET"; then
+            echo "GAGAL: permission INTERNET ditemukan di manifest"
+            exit 1
+          fi
+          echo "OK: tidak ada permission INTERNET"
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-jernih-native-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release v1.0.0-native
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          gh release delete "v1.0.0-native" -y || true
+          gh release create "v1.0.0-native" \
+            --title "Video Jernih v1.0.0 native" \
+            --notes "Video Jernih — aplikasi Android NATIVE (Kotlin + WebView). Jernihkan video 360p yang burem ke 720p/1080p (preset Natural/Jernih/Maksimal, slider sebelum/sesudah, audio tetap ada), proses lokal di HP tanpa internet. Tombol Simpan hasil menulis file MP4 langsung ke folder Download lewat MediaStore (muncul di Galeri/Files) — tidak lagi membuka pemutar video. Install menimpa versi lama (tidak ada versi lama — instalasi pertama)." \
+            "$APK"

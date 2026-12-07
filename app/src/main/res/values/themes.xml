@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VideoJernih" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">#eef3f2</item>
+        <item name="colorPrimary">#0b7c7a</item>
+        <item name="colorPrimaryDark">#075e5c</item>
+        <item name="colorAccent">#0b7c7a</item>
+    </style>
+</resources>
